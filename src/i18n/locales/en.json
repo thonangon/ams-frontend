@@ -1,0 +1,181 @@
+{
+  "app": {
+    "name": "AMS"
+  },
+  "nav": {
+    "skip": "Skip to content",
+    "dashboard": "Dashboard",
+    "products": "Products",
+    "newProduct": "Add product",
+    "profile": "My profile",
+    "signOut": "Sign out",
+    "main": "Main navigation"
+  },
+  
+  "dashboard": {
+    "welcome": "Welcome back, {name}",
+    "subtitle": "Here's what's happening with your assets today.",
+    "stats": {
+      "totalAssets": "TOTAL ASSETS",
+      "available": "AVAILABLE",
+      "assigned": "ASSIGNED",
+      "underMaintenance": "UNDER MAINTENANCE",
+      "returned": "RETURNED",
+      "warrantyExpiring": "WARRANTY EXPIRING",
+      "totalAssetValue": "TOTAL ASSET VALUE",
+      "totalSubtitle": "{amount} total"
+    },
+    "charts": {
+      "statusOverviewTitle": "Asset Status Overview",
+      "statusOverviewSubtitle": "Current distribution of all assets",
+      "categoryTitle": "Assets by Category",
+      "categorySubtitle": "Asset count per category",
+      "total": "Total"
+    },
+    "status": {
+      "available": "Available",
+      "assigned": "Assigned",
+      "maintenance": "Maintenance",
+      "returned": "Returned",
+      "disposed": "Disposed"
+    },
+    "categories": {
+      "itEquipment": "IT Equipment",
+      "officeFurniture": "Office Furniture",
+      "vehicles": "Vehicles",
+      "officeEquipment": "Office Equipment",
+      "networking": "Networking"
+    }
+  },
+
+  "common": {
+    "save": "Save changes",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "back": "Back to products",
+    "retry": "Try again",
+    "language": "Language",
+    "loading": "Loading",
+    "dismiss": "Dismiss"
+  },
+  "login": {
+    "title": "Sign in",
+    "brandLine": "Know what is on every shelf.",
+    "heading": "Sign in to AMS",
+    "username": "Username",
+    "password": "Password",
+    "submit": "Sign in",
+    "submitting": "Signing in…",
+    "invalid": "Username or password is incorrect.",
+    "demoHint": "The demo API accepts emilys / emilyspass."
+  },
+  "products": {
+    "title": "Products",
+    "count": "No products | {n} product | {n} products",
+    "searchLabel": "Search products",
+    "searchPlaceholder": "Search by name or brand",
+    "categoryLabel": "Category",
+    "allCategories": "All categories",
+    "sortLabel": "Sort by",
+    "sort": {
+      "default": "Default order",
+      "title": "Name, A to Z",
+      "priceAsc": "Price, low to high",
+      "priceDesc": "Price, high to low",
+      "rating": "Best rated",
+      "stock": "Lowest stock"
+    },
+    "col": {
+      "product": "Product",
+      "category": "Category",
+      "price": "Price",
+      "rating": "Rating",
+      "stock": "Stock",
+      "actions": "Actions"
+    },
+    "emptyTitle": "No products found",
+    "emptyText": "Try a different search or clear the filters.",
+    "clearFilters": "Clear filters",
+    "loadError": "Products could not be loaded.",
+    "deleteTitle": "Delete this product?",
+    "deleteMessage": "“{title}” will be removed from your catalogue.",
+    "deleted": "Product deleted."
+  },
+  "pagination": {
+    "label": "Pagination",
+    "page": "Page {page} of {count}",
+    "prev": "Previous",
+    "next": "Next"
+  },
+  "stock": {
+    "out": "Out of stock",
+    "low": "Low stock",
+    "in": "In stock",
+    "units": "{n} units in stock"
+  },
+  "detail": {
+    "title": "Product details",
+    "off": "{n}% off",
+    "rating": "Rating",
+    "stock": "Stock",
+    "brand": "Brand",
+    "noBrand": "Not set",
+    "sku": "SKU",
+    "category": "Category",
+    "weight": "Weight",
+    "warranty": "Warranty",
+    "shipping": "Shipping",
+    "reviews": "Customer reviews",
+    "noReviews": "No reviews yet.",
+    "loadError": "This product could not be loaded."
+  },
+  "form": {
+    "createTitle": "Add product",
+    "editTitle": "Edit product",
+    "title": "Name",
+    "brand": "Brand",
+    "category": "Category",
+    "selectCategory": "Choose a category",
+    "price": "Price (USD)",
+    "discount": "Discount (%)",
+    "stock": "Units in stock",
+    "description": "Description",
+    "thumbnail": "Image URL",
+    "thumbnailHelp": "Optional. Use a full web address.",
+    "create": "Add product",
+    "created": "Product added.",
+    "updated": "Changes saved.",
+    "discardConfirm": "You have unsaved changes. Leave this page anyway?",
+    "error": {
+      "required": "This field is required.",
+      "price": "Enter a price greater than 0.",
+      "discount": "Enter a number from 0 to 100.",
+      "stock": "Enter a whole number, 0 or more.",
+      "url": "Enter a valid web address starting with http:// or https://."
+    }
+  },
+  "profile": {
+    "title": "My profile",
+    "username": "Username",
+    "email": "Email",
+    "phone": "Phone",
+    "role": "Role",
+    "loadError": "Your profile could not be refreshed."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "The page you are looking for does not exist or has moved."
+  },
+  "errors": {
+    "NETWORK": "Cannot reach the server. Check your connection.",
+    "TIMEOUT": "The server took too long to respond.",
+    "HTTP_400": "The server rejected this request.",
+    "HTTP_401": "Your session has expired. Sign in again.",
+    "HTTP_403": "You do not have permission to do that.",
+    "HTTP_404": "That item could not be found.",
+    "HTTP_429": "Too many requests. Wait a moment and try again.",
+    "HTTP_500": "The server had a problem. Try again shortly.",
+    "UNKNOWN": "Something went wrong."
+  }
+}

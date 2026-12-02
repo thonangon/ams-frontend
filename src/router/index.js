@@ -13,12 +13,6 @@ const routes = [
     meta: { public: true, guestOnly: true, titleKey: "login" },
   },
   {
-    path: "/signup",
-    name: "signup",
-    component: () => import("../views/auth/SignUpView.vue"),
-    meta: { public: true, guestOnly: true, titleKey: "signup" },
-  },
-  {
     path: "/dashboard",
     name: "dashboard",
     component: () => import("@/views/DashboardView.vue"),

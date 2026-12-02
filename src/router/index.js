@@ -1,49 +1,78 @@
-import { createRouter, createWebHistory } from 'vue-router'
-import { useAuthStore } from '@/stores/auth'
+import { createRouter, createWebHistory } from "vue-router";
+import { useAuthStore } from "@/stores/auth";
 
 const routes = [
   {
-    path: '/login',
-    name: 'login',
-    component: () => import('@/views/LoginView.vue'),
-    meta: { public: true, guestOnly: true, titleKey: 'login.title' },
-  },
-
-  {
-    path: '/dashboard',
-    name: 'dashboard',
-    component: () => import('@/views/DashboardView.vue'),
-    meta: { requiresAuth: true, titleKey: 'dashboard.title' },
+    path: "/",
+    redirect: { name: "login" },
   },
   {
-    path: '/profile',
-    name: 'profile',
-    component: () => import('@/views/ProfileView.vue'),
-    meta: { requiresAuth: true, titleKey: 'profile.title' },
+    path: "/login",
+    name: "login",
+    component: () => import("../views/auth/LoginView.vue"),
+    meta: { public: true, guestOnly: true, titleKey: "login" },
   },
   {
-    path: '/:pathMatch(.*)*',
-    name: 'not-found',
-    component: () => import('@/views/NotFoundView.vue'),
-    meta: { requiresAuth: true, titleKey: 'notFound.title' },
+    path: "/signup",
+    name: "signup",
+    component: () => import("../views/auth/SignUpView.vue"),
+    meta: { public: true, guestOnly: true, titleKey: "signup" },
   },
-]
+  {
+    path: "/dashboard",
+    name: "dashboard",
+    component: () => import("@/views/DashboardView.vue"),
+    meta: {
+      requiresAuth: true,
+      requiresPermission: "view dashboard",
+      titleKey: "dashboard",
+    },
+  },
+  {
+    path: '/user-permissions',
+    name: 'user-permissions',
+    component: () => import('@/views/UserPermissionsView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresPermission: 'manage permissions',
+      titleKey: 'user-permissions',
+    },
+  },
+  {
+    path: "/profile",
+    name: "profile",
+    component: () => import("@/views/ProfileView.vue"),
+    meta: { requiresAuth: true, titleKey: "profile" },
+  },
+  {
+    path: "/:pathMatch(.*)*",
+    name: "not-found",
+    component: () => import("@/views/NotFoundView.vue"),
+    meta: {requiresAuth: true, titleKey: "notFound" },
+  },
+];
 
 const router = createRouter({
   history: createWebHistory(),
   routes,
   scrollBehavior(to, from, saved) {
-    if (saved) return saved
-    return to.path === from.path ? false : { top: 0 } // filter/page changes keep scroll position
+    if (saved) return saved;
+    return to.path === from.path ? false : { top: 0 }; // filter/page changes keep scroll position
   },
-})
+});
 
 router.beforeEach((to) => {
-  const auth = useAuthStore()
+  const auth = useAuthStore();
   if (to.matched.some((r) => r.meta.requiresAuth) && !auth.isAuthenticated) {
-    return { name: 'login' }
+    return { name: "login" };
   }
-  if (to.meta.guestOnly && auth.isAuthenticated) return { name: 'dashboard' }
-})
+  if (
+    to.meta.requiresPermission &&
+    !auth.hasPermission(to.meta.requiresPermission)
+  ) {
+    return { name: "profile" };
+  }
+  if (to.meta.guestOnly && auth.isAuthenticated) return { name: "dashboard" };
+});
 
-export default router
+export default router;

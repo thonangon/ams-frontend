@@ -18,26 +18,26 @@ const passwordInputType = computed(() =>
   showPassword.value ? "text" : "password",
 );
 
-const demoAccounts = {
-  admin: { email: "admin@mfi.com", password: "password" },
-  it: { email: "it.manager@mfi.com", password: "password" },
-  finance: { email: "finance.manager@mfi.com", password: "password" },
-  hr: { email: "hr.manager@mfi.com", password: "password" },
-};
+// const demoAccounts = {
+//   admin: { email: "admin@mfi.com", password: "password" },
+//   it: { email: "it.manager@mfi.com", password: "password" },
+//   finance: { email: "finance.manager@mfi.com", password: "password" },
+//   hr: { email: "hr.manager@mfi.com", password: "password" },
+// };
 
-const demoAccountLabels = {
-  admin: "Admin",
-  it: "IT Manager",
-  finance: "Finance Manager",
-  hr: "HR Manager",
-};
+// const demoAccountLabels = {
+//   admin: "Admin",
+//   it: "IT Manager",
+//   finance: "Finance Manager",
+//   hr: "HR Manager",
+// };
 
-function useDemoAccount(key) {
-  const account = demoAccounts[key];
-  if (!account) return;
-  email.value = account.email;
-  password.value = account.password;
-}
+// function useDemoAccount(key) {
+//   const account = demoAccounts[key];
+//   if (!account) return;
+//   email.value = account.email;
+//   password.value = account.password;
+// }
 
 async function submit() {
   error.value = "";
@@ -46,6 +46,7 @@ async function submit() {
       email: email.value.trim(),
       password: password.value,
     });
+    await auth.fetchMe();
     router.replace({ name: "dashboard" });
   } catch (e) {
     error.value = e.status === 400 ? t("login.invalid") : translateError(e);
@@ -61,7 +62,7 @@ async function submit() {
       class="w-full max-w-[530px] rounded-[28px] bg-accent p-7 shadow-[0_20px_36px_rgba(0,0,0,0.22)] ring-1 ring-slate-200"
     >
       <div
-        class="mx-auto mb-5 flex h-[80px] w-[80px] items-center justify-center rounded-[18px] bg-btn "
+        class="mx-auto mb-5 flex h-[100px] w-[80px] items-center justify-center rounded-[18px] bg-btn "
         aria-hidden="true"
       >
         <svg
@@ -212,12 +213,12 @@ async function submit() {
         <p class="pt-1 text-center text-[0.95rem] text-slate-500">
           Don’t have an account?
           <a href="#" class="font-semibold text-btn hover:text-secondary/80"
-            >Register as Admin</a
+            >Register Now</a
           >
         </p>
       </form>
 
-      <div
+      <!-- <div
         class="mt-6 rounded-xl border border-secondary/30 bg-secondary/10 px-4 py-4 shadow-inner"
       >
         <p class="mb-3 text-[0.74rem] font-bold uppercase tracking-[0.12em] text-slate-700">
@@ -235,7 +236,7 @@ async function submit() {
             {{ demoAccountLabels[key] }}
           </button>
         </div>
-      </div>
+      </div> -->
     </div>
   </div>
 </template>

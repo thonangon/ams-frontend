@@ -35,12 +35,12 @@ function toggleSidebar() {
   isCollapsed.value = !isCollapsed.value;
 }
 
-// Dynamic navigation schema using '#' for unfinished routes
 const menuItems = [
   {
     name: "Dashboard",
     icon: LayoutDashboard,
     to: { name: "dashboard" },
+    permission: "view dashboard",
   },
   {
     name: "Asset Management",
@@ -51,6 +51,7 @@ const menuItems = [
       { name: "Add Asset", to: "#" },
       { name: "Categories", to: "#" },
     ],
+    permission: "view assets",
   },
   {
     name: "Transactions",
@@ -90,24 +91,48 @@ const menuItems = [
   {
     name: "User Management",
     icon: Users,
-    to: "#",
+    // to: "#",
+    children: [
+      { name: "Employee", to: "#" },
+      { name: "Department", to: "#" },
+    ],
   },
   {
-    name: "Roles & Permissions",
+    name: "User Permissions",
     icon: KeyRound,
-    to: "#",
+    to: "/user-permissions",
+    permission: "manage permissions",
   },
   {
     name: "Settings",
     key: "settings",
     icon: Settings,
     children: [
-      { name: "Profile", to: { name: "profile" } },
+      { name: "Profile", to: "#" },
       { name: "Security", to: "#" },
       { name: "Notifications", to: "#" },
     ],
   },
 ];
+
+function canViewMenuItem(item) {
+  return !item.permission || auth.hasPermission(item.permission);
+}
+
+const visibleMenuItems = computed(() =>
+  menuItems.reduce((visible, item) => {
+    if (!canViewMenuItem(item)) return visible;
+
+    if (!item.children) {
+      visible.push(item);
+      return visible;
+    }
+
+    const children = item.children.filter(canViewMenuItem);
+    if (children.length) visible.push({ ...item, children });
+    return visible;
+  }, []),
+);
 
 // Collapsible sub-menu states
 const openMenus = ref({
@@ -145,7 +170,7 @@ watch(
       }
     });
   },
-  { immediate: true }
+  { immediate: true },
 );
 
 const userInitials = computed(() => {
@@ -187,10 +212,10 @@ function signOut() {
         </div>
         <div v-show="!isCollapsed" class="leading-tight whitespace-nowrap">
           <div class="text-[15px] font-bold text-white tracking-wide">
-            AssetPro MFI
+            Asset MFI
           </div>
           <div class="text-xs text-muted font-normal mt-0.5">
-            Asset Management
+            Asset Management System
           </div>
         </div>
       </div>
@@ -213,8 +238,7 @@ function signOut() {
     <nav
       class="flex-1 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden px-3.5 py-4 space-y-1 text-[13.5px]"
     >
-      <template v-for="item in menuItems" :key="item.name">
-        <!-- Collapsible Group Item -->
+      <template v-for="item in visibleMenuItems" :key="item.name">
         <div v-if="item.children">
           <button
             type="button"
@@ -222,7 +246,9 @@ function signOut() {
             :title="isCollapsed ? item.name : undefined"
             :class="[
               'w-full flex items-center rounded-lg transition-colors group',
-              isCollapsed ? 'justify-center py-2.5 px-0' : 'justify-between px-3.5 py-2.5',
+              isCollapsed
+                ? 'justify-center py-2.5 px-0'
+                : 'justify-between px-3.5 py-2.5',
               isGroupActive(item)
                 ? 'text-white font-medium bg-white/5'
                 : 'text-slate-300 hover:bg-white/5 hover:text-white',
@@ -230,7 +256,9 @@ function signOut() {
           >
             <div class="flex items-center gap-3.5">
               <component :is="item.icon" class="w-[18px] h-[18px] shrink-0" />
-              <span v-show="!isCollapsed" class="whitespace-nowrap">{{ item.name }}</span>
+              <span v-show="!isCollapsed" class="whitespace-nowrap">{{
+                item.name
+              }}</span>
             </div>
             <template v-if="!isCollapsed">
               <ChevronDown
@@ -244,7 +272,6 @@ function signOut() {
             </template>
           </button>
 
-          <!-- Submenu List (Only visible when sidebar is expanded) -->
           <div
             v-show="!isCollapsed && openMenus[item.key]"
             class="pl-10 pr-2 py-1 space-y-1"
@@ -254,7 +281,7 @@ function signOut() {
                 v-if="sub.to === '#'"
                 href="#"
                 @click.prevent
-                class="flex items-center gap-2.5 py-2 text-xs text-muted hover:text-white transition-colors cursor-pointer"
+                class="flex items-center gap-2.5 py-2 text-muted hover:text-white transition-colors cursor-pointer"
               >
                 <span class="w-1.5 h-1.5 rounded-full bg-muted"></span>
                 {{ sub.name }}
@@ -291,11 +318,15 @@ function signOut() {
             :title="isCollapsed ? item.name : undefined"
             :class="[
               'flex items-center rounded-lg text-slate-300 hover:bg-white/5 hover:text-white transition-colors cursor-pointer',
-              isCollapsed ? 'justify-center py-2.5 px-0' : 'gap-3.5 px-3.5 py-2.5',
+              isCollapsed
+                ? 'justify-center py-2.5 px-0'
+                : 'gap-3.5 px-3.5 py-2.5',
             ]"
           >
             <component :is="item.icon" class="w-[18px] h-[18px] shrink-0" />
-            <span v-show="!isCollapsed" class="whitespace-nowrap">{{ item.name }}</span>
+            <span v-show="!isCollapsed" class="whitespace-nowrap">{{
+              item.name
+            }}</span>
           </a>
 
           <RouterLink
@@ -304,14 +335,18 @@ function signOut() {
             :title="isCollapsed ? item.name : undefined"
             :class="[
               'flex items-center rounded-lg transition-colors',
-              isCollapsed ? 'justify-center py-2.5 px-0' : 'gap-3.5 px-3.5 py-2.5',
+              isCollapsed
+                ? 'justify-center py-2.5 px-0'
+                : 'gap-3.5 px-3.5 py-2.5',
               isItemActive(item)
                 ? 'bg-btn/20 text-blue-400 font-semibold'
                 : 'text-slate-300 hover:bg-white/5 hover:text-white',
             ]"
           >
             <component :is="item.icon" class="w-[18px] h-[18px] shrink-0" />
-            <span v-show="!isCollapsed" class="whitespace-nowrap">{{ item.name }}</span>
+            <span v-show="!isCollapsed" class="whitespace-nowrap">{{
+              item.name
+            }}</span>
           </RouterLink>
         </template>
       </template>
@@ -325,18 +360,18 @@ function signOut() {
       ]"
     >
       <div
-        :class="[
-          'flex items-center',
-          isCollapsed ? 'justify-center' : 'gap-3',
-        ]"
+        :class="['flex items-center', isCollapsed ? 'justify-center' : 'gap-3']"
       >
         <div
           class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-btn text-sm font-bold text-accent"
-          :title="isCollapsed ? (auth.fullName || 'Admin User') : undefined"
+          :title="isCollapsed ? auth.fullName || 'Admin User' : undefined"
         >
           {{ userInitials }}
         </div>
-        <div v-show="!isCollapsed" class="leading-tight overflow-hidden whitespace-nowrap">
+        <div
+          v-show="!isCollapsed"
+          class="leading-tight overflow-hidden whitespace-nowrap"
+        >
           <div class="text-[14px] font-semibold text-white truncate">
             {{ auth.fullName || "Admin User" }}
           </div>

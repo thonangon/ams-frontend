@@ -1,14 +1,5 @@
 # AMS
 
-An asset management system (AMS) built with Vue 3, wiring together a REST API, Vue Router, Pinia and vue-i18n.
-
-- **Vue 3** (`<script setup>`) + **Vite**
-- **REST API**: axios instance with interceptors, JWT auth, automatic token refresh, full CRUD
-- **Vue Router**: lazy routes, auth guards, nested layout, URL-driven filters, unsaved-changes guard
-- **Pinia**: setup stores for auth, products and toasts
-- **vue-i18n**: English, French, Spanish; lazy-loaded locales, plurals, currency and date formats
-
-
 ## setup project
 npm install
 copy .env.example ->.env 
@@ -55,11 +46,4 @@ VITE_LOCAL_OVERLAY=false
 1. Copy `src/i18n/locales/en.json` to `xx.json` and translate it.
 2. Add `{ code: 'xx', label: 'Name' }` to `SUPPORTED_LOCALES` in `src/i18n/index.js`.
 
-## Good to know
 
-- **Writes on the demo API are not saved.** DummyJSON answers create, edit and delete requests but
-  forgets them. With `VITE_LOCAL_OVERLAY=true` (default) the products store remembers your changes
-  in memory so the UI behaves as if they were saved. A full page reload clears them. Turn the overlay
-  off when you use a real backend.
-- **Token storage.** Tokens are kept in `localStorage` for simplicity. For production, prefer
-  httpOnly cookies issued by your backend.

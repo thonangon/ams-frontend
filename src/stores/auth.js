@@ -1,8 +1,15 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { authApi } from '@/api/auth'
+import { permissionNames, readOverrides } from '@/api/normalize'
 
 const STORAGE_KEY = 'stockroom.auth'
+
+function normalizePermissionName(name) {
+  return typeof name === 'string'
+    ? name.trim().replace(/_/g, ' ').replace(/\s+/g, ' ').toLowerCase()
+    : ''
+}
 
 function read() {
   try {
@@ -25,6 +32,43 @@ export const useAuthStore = defineStore('auth', () => {
       ? user.value.name || `${user.value.firstName ?? ''} ${user.value.lastName ?? ''}`.trim()
       : '',
   )
+
+  function hasPermission(name) {
+    const profile = user.value
+    const required = normalizePermissionName(name)
+    if (!required || !profile) return false
+
+    const overrides = readOverrides(profile)
+    const matches = (permissions) =>
+      [...permissions].some(
+        (permission) => normalizePermissionName(permission) === required,
+      )
+
+    if (matches(overrides.deny)) return false
+    if (matches(overrides.allow)) return true
+
+    const roles = Array.isArray(profile.roles)
+      ? profile.roles
+      : profile.roles
+        ? [profile.roles]
+        : []
+    const inheritedPermissions = [
+      profile.effective_permissions,
+      profile.effectivePermissions,
+      profile.permissions,
+      profile.role_permissions,
+      profile.rolePermissions,
+      profile.role?.permissions,
+      ...roles.map((role) => role?.permissions),
+      ...(Array.isArray(profile.permissions_override)
+        ? [profile.permissions_override]
+        : []),
+    ].flatMap(permissionNames)
+
+    return inheritedPermissions.some(
+      (permission) => normalizePermissionName(permission) === required,
+    )
+  }
 
   function persist() {
     try {
@@ -70,5 +114,16 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  return { accessToken, refreshToken, user, loading, isAuthenticated, fullName, login, fetchMe, clear }
+  return {
+    accessToken,
+    refreshToken,
+    user,
+    loading,
+    isAuthenticated,
+    fullName,
+    hasPermission,
+    login,
+    fetchMe,
+    clear,
+  }
 })

@@ -13,7 +13,7 @@ export class ApiError extends Error {
 
 export const isCancel = axios.isCancel
 
-export const http = axios.create({
+export const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api',
   timeout: 15000,
   headers: { 'Content-Type': 'application/json' },
@@ -33,14 +33,14 @@ export function setupHttp(custom) {
   hooks = { ...hooks, ...custom }
 }
 
-http.interceptors.request.use((config) => {
+api.interceptors.request.use((config) => {
   const token = hooks.getAccessToken()
   if (token && !config.skipAuth) config.headers.Authorization = `Bearer ${token}`
   config.headers['Accept-Language'] = hooks.getLocale()
   return config
 })
 
-http.interceptors.response.use(
+api.interceptors.response.use(
   (response) => response,
   async (error) => {
     if (axios.isCancel(error)) throw error

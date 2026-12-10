@@ -47,9 +47,19 @@ const menuItems = [
     key: "assetManagement",
     icon: Boxes,
     children: [
-      { name: "Asset List", to: "#" },
+      { 
+        name: "Asset List", 
+        to: { name: "AssetList" } ,
+        permission: "view assets"
+    
+    },
       { name: "Add Asset", to: "#" },
-      { name: "Categories", to: "#" },
+
+      { 
+        name: "Asset Categories", 
+        to: { name: "AssetCategories" } 
+      },
+      
     ],
     permission: "view assets",
   },

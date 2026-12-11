@@ -22,6 +22,25 @@ const routes = [
       titleKey: "dashboard",
     },
   },
+
+  
+  {
+  path: "/assets",
+  name: "AssetList",
+  component: () => import("@/views/assets/AssetListView.vue"),
+  meta: {
+    requiresAuth: true,
+    requiresPermission: "view assets ",
+    titleKey: "assets",
+  },
+},
+
+{
+    path: "/assets",
+    name: "AssetCategories",
+    component: () => import("@/views/assets/AssetCategoriesView.vue"),
+    meta: { requiresAuth: true, requiresPermission: "view assets", titleKey: "categories" },
+},
   {
     path: '/user-permissions',
     name: 'user-permissions',

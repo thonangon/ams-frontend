@@ -52,12 +52,17 @@ const menuItems = [
         to: { name: "AssetList" } ,
         permission: "view assets"
     
-    },
-      { name: "Add Asset", to: "#" },
+      },
+      { name: "Add Asset", to: "#" ,
+        to: { name: "add-assets" },
+        permission: "create assets",
 
+      },
+      
       { 
         name: "Asset Categories", 
-        to: { name: "AssetCategories" } 
+        to: { name: "AssetCategories" } ,
+        permission: "view categories"
       },
       
     ],
@@ -291,7 +296,7 @@ function signOut() {
                 v-if="sub.to === '#'"
                 href="#"
                 @click.prevent
-                class="flex items-center gap-2.5 py-2 text-muted hover:text-white transition-colors cursor-pointer"
+                class="flex items-center gap-2.5 py-2 text-[14px] text-muted hover:text-white transition-colors cursor-pointer"
               >
                 <span class="w-1.5 h-1.5 rounded-full bg-muted"></span>
                 {{ sub.name }}
@@ -301,7 +306,7 @@ function signOut() {
                 v-else
                 :to="sub.to"
                 :class="[
-                  'flex items-center gap-2.5 py-2 text-xs transition-colors',
+                  'flex items-center gap-2.5 py-2 text-[14px] text-xs transition-colors',
                   isItemActive(sub)
                     ? 'text-white font-semibold'
                     : 'text-muted hover:text-white',

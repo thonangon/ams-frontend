@@ -25,22 +25,37 @@ const routes = [
 
   
   {
-  path: "/assets",
-  name: "AssetList",
-  component: () => import("@/views/assets/AssetListView.vue"),
-  meta: {
-    requiresAuth: true,
-    requiresPermission: "view assets ",
-    titleKey: "assets",
+    path: "/assets",
+    name: "AssetList",
+    component: () => import("@/views/assets/AssetListView.vue"),
+    meta: {
+      requiresAuth: true,
+      requiresPermission: "view assets ",
+      titleKey: "assets",
+    },
   },
-},
 
-{
+  {
     path: "/assets",
     name: "AssetCategories",
     component: () => import("@/views/assets/AssetCategoriesView.vue"),
-    meta: { requiresAuth: true, requiresPermission: "view assets", titleKey: "categories" },
-},
+    meta: { requiresAuth: true, requiresPermission: "view categories", titleKey: "categories" },
+  },
+  {
+    path: "/assets",
+    children: [
+      {
+        path: "add-assets",
+        name: "add-assets",
+        component: () => import("../views/Assets/AddAssetsView.vue"),
+        meta: {
+          requiresAuth: true,
+          requiresPermission: "create assets",
+          titleKey: "Add Asset",
+        },
+      },
+    ],
+  },
   {
     path: '/user-permissions',
     name: 'user-permissions',

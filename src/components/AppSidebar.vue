@@ -108,8 +108,17 @@ const menuItems = [
     icon: Users,
     // to: "#",
     children: [
-      { name: "Employee", to: "#" },
-      { name: "Department", to: "#" },
+      {
+        name: "Employee",
+        to: { name: "EmployeeList" },
+        permission: "view employees"
+      },
+      { 
+        name: "Department", 
+        to: { name: "DepartmentList" }, 
+        permission: "view departments"
+      },
+      
     ],
   },
   {

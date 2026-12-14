@@ -1,60 +1,7 @@
 import { api } from "./http";
 
-function readError(e) {
-  const status =
-    e.response?.status ??
-    e.status ??
-    (typeof e.code === "string" && e.code.startsWith("HTTP_")
-      ? Number(e.code.slice(5))
-      : undefined);
-  const body = e.response?.data ?? e.data;
-  return { status, body };
-}
-
-function readableError(e) {
-  const { status, body } = readError(e);
-
-  console.error("API error:", {
-    method: e.config?.method?.toUpperCase(),
-    url: e.config?.url,
-    status,
-    body,
-  });
-
-  if (status === undefined) {
-    return "Cannot reach the server. Check that Laravel is running and CORS allows this origin.";
-  }
-
-  const fieldErrors = body?.errors ?? body?.data;
-  if (fieldErrors && typeof fieldErrors === "object" && !Array.isArray(fieldErrors)) {
-    const first = Object.values(fieldErrors).flat()[0];
-    if (first) return first;
-  }
-
-  if (body?.message) return body.message;
-  if (status === 401) return "Your session has expired. Please log in again.";
-  if (status === 403) return "You don't have permission to do that.";
-  if (status === 404) return "Asset not found.";
-  if (status === 405) return "This request method is not enabled on the server. Check the API routes.";
-  return `Server error (${status}). Check the Laravel log.`;
-}
-
-async function send(promise) {
-  try {
-    const response = await promise;
-    return response.data;
-  } catch (e) {
-    throw new Error(readableError(e));
-  }
-}
-
-// Finds the array of assets whatever wrapper the backend uses
 function toList(body) {
-  if (Array.isArray(body)) return body;
-  if (Array.isArray(body?.data)) return body.data;
-  if (Array.isArray(body?.data?.items)) return body.data.items;
-  if (Array.isArray(body?.items)) return body.items;
-  return [];
+  return [body?.data?.items, body?.data, body?.items, body].find(Array.isArray) ?? [];
 }
 
 // Turns a relation or a plain value into display text
@@ -80,9 +27,25 @@ export function normalizeAsset(a) {
 
 export const assetsApi = {
   list: async () => {
-    const body = await send(api.get("/assets/list"));
-    return toList(body).map(normalizeAsset);
+    try {
+      const response = await api.get("/assets/list");
+      return toList(response.data).map(normalizeAsset);
+    } catch (e) {
+      const data = e.response?.data;
+      const fields = data?.data ?? data?.errors ?? {};
+      throw new Error(
+        Object.values(fields).flat().join("\n") || data?.message || e.message
+      );
+    }
   },
 
-  remove: (id) => send(api.delete(`/assets/${id}`)),
+  remove: async (id) => {
+    try {
+      const response = await api.delete(`/assets/${id}`);
+      return response.data;
+    } catch (e) {
+      const data = e.response?.data;
+      throw new Error(data?.message || e.message);
+    }
+  },
 };

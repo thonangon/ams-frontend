@@ -56,6 +56,29 @@ const routes = [
       },
     ],
   },
+
+{
+  path: "/usermanagement",
+  name: "DepartmentList",
+  component: () => import("@/views/user-management/DepartmentListView.vue"),
+  meta: {
+    requiresAuth: true,
+    requiresPermission: "view departments",
+    titleKey: "departments",
+  },
+},
+
+{
+  path: "/usermanagement",
+  name: "EmployeeList",
+  component: () => import("@/views/user-management/EmployeeListView.vue"),
+  meta: {
+    requiresAuth: true,
+    requiresPermission: "view employees",
+    titleKey: "employees",
+  },
+},
+
   {
     path: '/user-permissions',
     name: 'user-permissions',

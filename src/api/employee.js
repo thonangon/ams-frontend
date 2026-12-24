@@ -11,31 +11,40 @@ function toItem(body) {
 // Field messages from Laravel, or the server's own message
 function serverMessage(e) {
   const data = e.response?.data;
-  const fields = data?.errors ?? data?.data ?? {};
+  const bag = data?.errors ?? data?.data;
+  const fields = bag && typeof bag === "object" && !Array.isArray(bag) ? bag : {};
   const messages = Object.values(fields).flat().filter((m) => typeof m === "string");
   return messages.join("\n") || data?.message || e.message;
 }
 
+// "1995-05-20T00:00:00.000000Z" -> "1995-05-20" (for <input type="date">)
+function toDateInput(value) {
+  return value ? String(value).slice(0, 10) : "";
+}
+
 export function normalizeEmployee(e) {
-  const firstName = e.firstname ?? e.first_name ?? "";
-  const lastName = e.lastname ?? e.last_name ?? "";
+  const firstName = e.firstname ?? e.first_name ?? e.FirstName ?? "";
+  const lastName = e.lastname ?? e.last_name ?? e.LastName ?? "";
 
   return {
     id: e.id,
     firstName,
     lastName,
     name: `${firstName} ${lastName}`.trim() || e.name || "-",
-    email: e.email ?? "",
-    phone: e.phone ?? "",
-    departmentId: e.departmentId ?? e.department_id ?? e.department?.id ?? null,
+    email: e.email ?? e.Email ?? "",
+    phone: e.phone ?? e.Phone ?? "",
+    departmentId: e.departmentId ?? e.DepartmentID ?? e.department_id ?? e.department?.id ?? null,
     department: e.department?.name ?? "-",
     occupationId: e.occupation_id ?? e.occupation?.id ?? null,
     occupation: e.occupation?.name ?? "-",
     gender: e.gender ?? "",
-    birthdate: e.birthdate ?? "",
+    birthdate: toDateInput(e.birthdate),
+    joinDate: toDateInput(e.joined_date),
+    role: e.role ?? e.user?.role?.name ?? "",
+    status: e.status ?? e.Status ?? "active",
     username: e.username ?? e.user?.username ?? "",
     photoPath: e.photo_path ?? "",
-    joinedAt: e.created_at ?? null,
+    joinedAt: e.joined_date ?? e.created_at ?? null,
   };
 }
 
@@ -49,18 +58,18 @@ export const employeeApi = {
     }
   },
 
-  create: async (payload) => {
+  create: async (formData) => {
     try {
-      const response = await api.post("/employees", payload);
+      const response = await api.post("/employees", formData);
       return toItem(response.data);
     } catch (e) {
       throw new Error(serverMessage(e));
     }
   },
 
-  update: async (id, payload) => {
+  update: async (id, formData) => {
     try {
-      const response = await api.put(`/employees/${id}`, payload);
+      const response = await api.post(`/employees/update/${id}`, formData);
       return toItem(response.data);
     } catch (e) {
       throw new Error(serverMessage(e));

@@ -11,9 +11,31 @@ const canManage = computed(() => auth.hasPermission("manage employees"));
 // Base URL for uploaded files (matches Laravel's /storage link)
 const STORAGE_BASE = "http://127.0.0.1:8000/storage/";
 
+// Photo limits (must match the backend: max:5120 KB)
+const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+
 const genderOptions = [
   { value: "male", label: "Male" },
   { value: "female", label: "Female" },
+];
+
+// Must match the values of the backend Roles enum
+const roleOptions = [
+  { value: "super_admin", label: "Super Admin" },
+  { value: "it_manager", label: "IT Manager" },
+  { value: "finance_manager", label: "Finance Manager" },
+  { value: "hr_manager", label: "HR Manager" },
+  { value: "risk_manager", label: "Risk Manager" },
+  { value: "audit_manager", label: "Audit Manager" },
+  { value: "employee", label: "Employee" },
+];
+
+// Must match the backend Status values
+const statusOptions = [
+  { value: "active", label: "Active" },
+  { value: "inactive", label: "Inactive" },
+  { value: "terminated", label: "Terminated" },
 ];
 
 // Data
@@ -43,6 +65,9 @@ const emptyForm = () => ({
   occupationId: "",
   gender: "",
   birthdate: "",
+  joinDate: "",
+  role: "",
+  status: "active",
   username: "",
   password: "",
 });
@@ -97,7 +122,10 @@ onMounted(() => {
   window.addEventListener("keydown", onKeydown);
 });
 
-onUnmounted(() => window.removeEventListener("keydown", onKeydown));
+onUnmounted(() => {
+  window.removeEventListener("keydown", onKeydown);
+  resetPhoto();
+});
 
 function onKeydown(event) {
   if (event.key !== "Escape") return;
@@ -143,6 +171,7 @@ const formatDate = (value) =>
 
 // Photo actions
 function resetPhoto() {
+  if (photoPreview.value) URL.revokeObjectURL(photoPreview.value);
   photoFile.value = null;
   photoPreview.value = "";
   existingPhotoUrl.value = "";
@@ -154,21 +183,23 @@ function onPhotoChange(event) {
   photoError.value = "";
 
   if (!file) {
+    if (photoPreview.value) URL.revokeObjectURL(photoPreview.value);
     photoFile.value = null;
     photoPreview.value = "";
     return;
   }
-  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-    photoError.value = "Photo must be a JPG, PNG, or WEBP image.";
+  if (!PHOTO_TYPES.includes(file.type)) {
+    photoError.value = "Photo must be a JPG, PNG, WEBP, or GIF image.";
     event.target.value = "";
     return;
   }
-  if (file.size > 2 * 1024 * 1024) {
-    photoError.value = "Photo must be 2 MB or smaller.";
+  if (file.size > PHOTO_MAX_BYTES) {
+    photoError.value = "Photo must be 5 MB or smaller.";
     event.target.value = "";
     return;
   }
 
+  if (photoPreview.value) URL.revokeObjectURL(photoPreview.value);
   photoFile.value = file;
   photoPreview.value = URL.createObjectURL(file);
 }
@@ -195,6 +226,9 @@ function openEdit(e) {
     occupationId: e.occupationId ? String(e.occupationId) : "",
     gender: e.gender,
     birthdate: e.birthdate,
+    joinDate: e.joinDate,
+    role: e.role,
+    status: e.status || "active",
     username: e.username,
     password: "",
   };
@@ -206,6 +240,7 @@ function openEdit(e) {
 }
 
 function closeModal() {
+  resetPhoto();
   showModal.value = false;
 }
 
@@ -226,28 +261,39 @@ async function save() {
     formError.value = "Please select a gender.";
     return;
   }
+  if (!form.value.joinDate) {
+    formError.value = "Please select a join date.";
+    return;
+  }
+  if (!form.value.role) {
+    formError.value = "Please select a role.";
+    return;
+  }
+  if (!form.value.status) {
+    formError.value = "Please select a status.";
+    return;
+  }
   if (!editingId.value && form.value.password.length < 8) {
     formError.value = "Password must be at least 8 characters.";
     return;
   }
 
-  // Multipart body so the photo file can be sent with the fields
+  // Multipart body so the photo file can be sent with the fields.
+  // Empty optional values are sent as "" so clearing a field on edit reaches the server;
+  // Laravel converts empty strings to null.
   const formData = new FormData();
   formData.append("firstname", firstname);
   formData.append("lastname", lastname);
   formData.append("email", email);
   formData.append("departmentId", form.value.departmentId);
   formData.append("gender", form.value.gender);
-
-  const optional = {
-    phone: form.value.phone.trim(),
-    occupation_id: form.value.occupationId,
-    birthdate: form.value.birthdate,
-    username: form.value.username.trim(),
-  };
-  for (const [key, value] of Object.entries(optional)) {
-    if (value) formData.append(key, value);
-  }
+  formData.append("joined_date", form.value.joinDate);
+  formData.append("role", form.value.role);
+  formData.append("Status", form.value.status);
+  formData.append("phone", form.value.phone.trim());
+  formData.append("occupation_id", form.value.occupationId);
+  formData.append("birthdate", form.value.birthdate);
+  formData.append("username", form.value.username.trim());
 
   // Password is only sent when creating a user
   if (!editingId.value) {
@@ -266,6 +312,7 @@ async function save() {
       await employeeApi.create(formData);
     }
     showModal.value = false;
+    resetPhoto();
     await load();
   } catch (e) {
     formError.value = e.message;
@@ -392,6 +439,7 @@ async function confirmDelete() {
               <th class="px-5 py-4 whitespace-nowrap">Occupation</th>
               <th class="px-5 py-4 whitespace-nowrap">Gender</th>
               <th class="px-5 py-4 whitespace-nowrap">Username</th>
+              <th class="px-5 py-4 whitespace-nowrap">Status</th>
               <th class="px-5 py-4 whitespace-nowrap">Joined</th>
               <th class="px-5 py-4 text-center">Actions</th>
             </tr>
@@ -428,6 +476,18 @@ async function confirmDelete() {
               <td class="px-5 py-4 text-gray-600 whitespace-nowrap">{{ e.occupation }}</td>
               <td class="px-5 py-4 text-gray-600 whitespace-nowrap capitalize">{{ e.gender || "-" }}</td>
               <td class="px-5 py-4 text-gray-600 whitespace-nowrap">{{ e.username || "-" }}</td>
+              <td class="px-5 py-4 whitespace-nowrap">
+                <span
+                  :class="{
+                    'bg-green-50 text-green-700': e.status === 'active',
+                    'bg-gray-100 text-gray-600': e.status === 'inactive',
+                    'bg-red-50 text-red-700': e.status === 'terminated',
+                  }"
+                  class="px-2 py-0.5 text-xs font-medium rounded-full capitalize"
+                >
+                  {{ e.status || "-" }}
+                </span>
+              </td>
               <td class="px-5 py-4 text-gray-600 whitespace-nowrap">{{ formatDate(e.joinedAt) }}</td>
 
               <td class="px-5 py-4">
@@ -451,11 +511,11 @@ async function confirmDelete() {
             </tr>
 
             <tr v-if="loading">
-              <td colspan="7" class="text-center py-12 text-gray-500">Loading employees...</td>
+              <td colspan="8" class="text-center py-12 text-gray-500">Loading employees...</td>
             </tr>
 
             <tr v-else-if="visibleEmployees.length === 0">
-              <td colspan="7" class="text-center py-12 text-gray-500">No employees found.</td>
+              <td colspan="8" class="text-center py-12 text-gray-500">No employees found.</td>
             </tr>
           </tbody>
         </table>
@@ -583,6 +643,43 @@ async function confirmDelete() {
             </div>
           </div>
 
+          <!-- Join date and role -->
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Join Date *</label>
+              <input
+                v-model="form.joinDate"
+                type="date"
+                class="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Role *</label>
+              <select
+                v-model="form.role"
+                class="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="">Select role</option>
+                <option v-for="r in roleOptions" :key="r.value" :value="r.value">{{ r.label }}</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Status -->
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Status *</label>
+            <div class="flex items-center gap-5">
+              <label
+                v-for="s in statusOptions"
+                :key="s.value"
+                class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer"
+              >
+                <input v-model="form.status" type="radio" :value="s.value" class="accent-blue-600" />
+                {{ s.label }}
+              </label>
+            </div>
+          </div>
+
           <!-- Account -->
           <div class="grid grid-cols-2 gap-4">
             <div>
@@ -626,13 +723,13 @@ async function confirmDelete() {
 
               <input
                 type="file"
-                accept="image/jpeg,image/png,image/webp"
+                accept="image/jpeg,image/png,image/webp,image/gif"
                 @change="onPhotoChange"
                 class="text-sm text-gray-600 file:mr-3 file:px-3 file:py-2 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-600 hover:file:bg-blue-100"
               />
             </div>
             <p v-if="photoError" class="mt-1 text-sm text-red-600">{{ photoError }}</p>
-            <p v-else class="mt-1 text-xs text-gray-400">JPG, PNG, or WEBP, up to 2 MB.</p>
+            <p v-else class="mt-1 text-xs text-gray-400">JPG, PNG, WEBP, or GIF, up to 5 MB.</p>
           </div>
 
           <p v-if="lookupError" class="text-sm text-amber-700 whitespace-pre-line">{{ lookupError }}</p>

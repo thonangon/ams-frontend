@@ -83,15 +83,19 @@ const menuItems = [
     icon: Wrench,
     to: "#",
   },
+  
   {
     name: "Warranty",
     icon: ShieldCheck,
-    to: "#",
+    to: "/warranty",
+    permission: "view asset history",
   },
+
   {
     name: "Depreciation",
     icon: TrendingDown,
-    to: "#",
+    to: "/depreciation",
+    permission: "view asset history",
   },
   {
     name: "Reports",

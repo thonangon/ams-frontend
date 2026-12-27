@@ -2,11 +2,11 @@ import { api } from "./http";
 
 export const WARRANTY_STATUS = {
   ACTIVE: "active",
-  EXPIRING: "expiring",
+  INACTIVE: "inactive",
   EXPIRED: "expired",
 };
 
-// Warranties ending within this many days are treated as "expiring soon"
+
 const EXPIRING_SOON_DAYS = 30;
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
 
@@ -18,7 +18,7 @@ function toItem(body) {
   return body?.data?.item ?? body?.data ?? body?.item ?? body;
 }
 
-// Field messages from Laravel, or the server's own message
+
 function serverMessage(e) {
   const data = e.response?.data;
   const bag = data?.errors ?? data?.data;
@@ -27,12 +27,12 @@ function serverMessage(e) {
   return messages.join("\n") || data?.message || e.message;
 }
 
-// "2027-01-20T00:00:00.000000Z" -> "2027-01-20"
+
 function toDateInput(value) {
   return value ? String(value).slice(0, 10) : "";
 }
 
-// Whole days from today until the end date. Negative means expired.
+
 function daysRemaining(endDate) {
   if (!endDate) return null;
   const end = new Date(endDate);
@@ -48,7 +48,7 @@ function computeStatus(endDate) {
   const days = daysRemaining(endDate);
   if (days === null) return null;
   if (days < 0) return WARRANTY_STATUS.EXPIRED;
-  if (days <= EXPIRING_SOON_DAYS) return WARRANTY_STATUS.EXPIRING;
+  if (days <= EXPIRING_SOON_DAYS) return WARRANTY_STATUS.INACTIVE;
   return WARRANTY_STATUS.ACTIVE;
 }
 
@@ -67,12 +67,12 @@ export function normalizeWarranty(w) {
 }
 
 export function summarizeWarranties(rows) {
-  const counts = { active: 0, expiring: 0, expired: 0 };
+  const counts = { active: 0, inactive: 0, expired: 0 };
   if (!Array.isArray(rows)) return counts;
 
   rows.forEach((row) => {
     if (row.status === WARRANTY_STATUS.ACTIVE) counts.active++;
-    else if (row.status === WARRANTY_STATUS.EXPIRING) counts.expiring++;
+    else if (row.status === WARRANTY_STATUS.INACTIVE) counts.inactive++;
     else if (row.status === WARRANTY_STATUS.EXPIRED) counts.expired++;
   });
   return counts;
@@ -82,8 +82,19 @@ export const warrantyApi = {
   list: async (params = {}) => {
     try {
       const response = await api.get("/warranties/list", { params });
+      if (!response.data) {
+        throw new Error("No data received from the server");
+      }
       return toList(response.data).map(normalizeWarranty);
     } catch (e) {
+      let message = "Failed to load warranties. Please try again later.";
+      if (e.response) {
+        const errData = e.response.data;
+        message =
+          errData?.message ||
+          errData?.error ||
+          `Server error (${e.response.status})`;
+      }
       throw new Error(serverMessage(e));
     }
   },
@@ -92,8 +103,19 @@ export const warrantyApi = {
     try {
       if (!id) throw new Error("A warranty id is required.");
       const response = await api.get(`/warranties/${id}`);
+      if (!response.data) {
+        throw new Error("No data received from the server");
+      }
       return normalizeWarranty(toItem(response.data));
     } catch (e) {
+      let message = "Failed to load warranty. Please try again later.";
+      if (e.response) {
+        const errData = e.response.data;
+        message =
+          errData?.message ||
+          errData?.error ||
+          `Server error (${e.response.status})`;
+      }
       throw new Error(serverMessage(e));
     }
   },

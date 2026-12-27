@@ -43,13 +43,6 @@ const visibleRows = computed(() => {
   });
 });
 
-// Format helpers
-const money = (value) =>
-  new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 0,
-  }).format(Number(value) || 0);
 
 const compactMoney = (value) =>
   new Intl.NumberFormat("en-US", {
@@ -60,20 +53,60 @@ const compactMoney = (value) =>
   }).format(Number(value) || 0);
 
 const percentDepreciated = (r) => {
-  if (!r.purchaseCost) return 0;
-  return Math.min(100, Math.round((r.accumulatedDepreciation / r.purchaseCost) * 100));
+  const cost = Number(r.asset?.purchase_cost ?? r.purchase_cost ?? r.purchaseCost);
+  const accumulated = Number(r.accumulated_depreciation ?? r.accumulatedDepreciation ?? 0);
+  if (!cost || !Number.isFinite(cost) || !Number.isFinite(accumulated)) return 0;
+  return Math.min(100, Math.round((accumulated / cost) * 100));
 };
 
-// Dates are "YYYY-MM-DD" strings, so parse them as local dates to avoid timezone shifts
-const formatDate = (value) => {
-  if (!value) return "-";
-  const [y, m, d] = value.split("-").map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
-};
+const detail = computed(() => {
+  const record = selected.value;
+  if (!record) return null;
+  const asset = record.asset ?? {};
+  const category = asset.category;
+  const valueOrDash = (...values) =>
+    values.find((value) => value !== null && value !== undefined && value !== "") ?? "-";
+
+  return {
+    assetName: valueOrDash(record.assetName, asset.name, asset.asset_name),
+    category:
+      (category && typeof category === "object"
+        ? valueOrDash(category.name, category.category_name)
+        : valueOrDash(record.category, category)) ?? "-",
+    purchaseCost: valueOrDash(asset.purchase_cost, record.purchase_cost, record.purchaseCost),
+    bookValue: valueOrDash(record.book_value, record.bookValue, asset.book_value),
+    method: valueOrDash(record.method, record.depreciation_method, asset.depreciation_method),
+    usefulLife: valueOrDash(
+      asset.useful_life_years,
+      asset.useful_life,
+      record.useful_life_years,
+      record.useful_life,
+    ),
+    salvageValue: valueOrDash(asset.salvage_value, record.salvage_value),
+    annualDepreciation: valueOrDash(
+      record.annual_depreciation,
+      record.annualDepreciation,
+      asset.annual_depreciation,
+    ),
+    yearsElapsed: valueOrDash(record.years_elapsed, record.yearsElapsed, asset.years_elapsed),
+    accumulatedDepreciation: valueOrDash(
+      record.accumulated_depreciation,
+      record.accumulatedDepreciation,
+      asset.accumulated_depreciation,
+    ),
+    purchaseDate: valueOrDash(asset.purchase_date, record.purchase_date, record.purchaseDate),
+  };
+});
+
+function unwrapDetail(response) {
+  let record = response;
+  while (record && typeof record === "object") {
+    const nested = record.data ?? record.depreciation ?? record.item;
+    if (!nested || typeof nested !== "object" || Array.isArray(nested)) break;
+    record = nested;
+  }
+  return record;
+}
 
 const years = (value) => (value === 1 ? "1 year" : `${value} years`);
 
@@ -83,6 +116,7 @@ async function load() {
   pageError.value = "";
   try {
     rows.value = await depreciationApi.list();
+    console.log("Depreciation records loaded:", rows.value);
   } catch (e) {
     pageError.value = e.message;
   } finally {
@@ -95,7 +129,7 @@ async function openDetail(row) {
   detailError.value = "";
   detailLoading.value = true;
   try {
-    selected.value = await depreciationApi.get(row.id);
+    selected.value = unwrapDetail(await depreciationApi.get(row.id));
   } catch (e) {
     detailError.value = e.message;
   } finally {
@@ -206,7 +240,6 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown));
               <th class="px-5 py-4 text-center">Actions</th>
             </tr>
           </thead>
-
           <tbody class="divide-y divide-gray-100">
             <tr
               v-for="r in visibleRows"
@@ -214,23 +247,23 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown));
               class="hover:bg-gray-50 transition-colors"
             >
               <td class="px-5 py-4">
-                <p class="font-medium text-gray-800">{{ r.assetName }}</p>
-                <p class="text-xs text-gray-400">{{ r.assetTag || "-" }}</p>
+                <p class="font-medium text-gray-800">{{ r.asset?.name || "-" }}</p>
+                <p class="text-xs text-gray-400">{{ r.asset?.asset_tag  || "-" }}</p>
               </td>
 
-              <td class="px-5 py-4 text-gray-700 whitespace-nowrap">{{ money(r.purchaseCost) }}</td>
-              <td class="px-5 py-4 text-gray-500 whitespace-nowrap">{{ formatDate(r.purchaseDate) }}</td>
+              <td class="px-5 py-4 text-gray-700 whitespace-nowrap">{{ r.asset?.purchase_cost || "-" }}{{ " $" }}</td>
+              <td class="px-5 py-4 text-gray-500 whitespace-nowrap">{{ r.asset?.purchase_date || "-" }}</td>
 
               <td class="px-5 py-4 whitespace-nowrap">
                 <span class="px-2 py-0.5 text-xs font-medium rounded-full bg-blue-50 text-blue-700">
-                  {{ methodLabel(r.method) }}
+                  {{ r.method || "-" }}
                 </span>
               </td>
 
-              <td class="px-5 py-4 text-gray-600 whitespace-nowrap">{{ years(r.usefulLife) }}</td>
-              <td class="px-5 py-4 text-gray-600 whitespace-nowrap">{{ money(r.annualDepreciation) }}</td>
-              <td class="px-5 py-4 text-red-600 whitespace-nowrap">{{ money(r.accumulatedDepreciation) }}</td>
-              <td class="px-5 py-4 text-green-600 font-medium whitespace-nowrap">{{ money(r.bookValue) }}</td>
+              <td class="px-5 py-4 text-gray-600 whitespace-nowrap">{{ r.asset?.useful_life_years || "-" }}{{ "yrs" }}</td>
+              <td class="px-5 py-4 text-gray-600 whitespace-nowrap">{{ r.annual_depreciation || "-" }}{{ " $" }}</td>
+              <td class="px-5 py-4 text-red-600 whitespace-nowrap">{{ r.accumulated_depreciation || "-" }}{{ " $" }}</td>
+              <td class="px-5 py-4 text-green-600 font-medium whitespace-nowrap">{{ r.book_value || "-" }}{{ " $" }}</td>
 
               <td class="px-5 py-4 whitespace-nowrap">
                 <div class="flex items-center gap-2">
@@ -290,8 +323,8 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown));
 
         <div class="flex items-start justify-between px-6 pt-6 pb-4">
           <div>
-            <h3 class="text-lg font-semibold text-gray-800">Depreciation: {{ selected.assetName }}</h3>
-            <p class="text-sm text-gray-500 mt-1">{{ selected.category }}</p>
+            <h3 class="text-lg font-semibold text-gray-800">Depreciation: {{ detail.assetName }}</h3>
+            <p class="text-sm text-gray-500 mt-1">{{ detail.category }}</p>
           </div>
           <button @click="closeDetail" class="p-1 text-gray-400 hover:text-gray-600">
             <X class="w-5 h-5" />
@@ -306,11 +339,11 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown));
           <div class="flex justify-between text-sm">
             <div>
               <p class="text-xs text-gray-500">Purchase cost</p>
-              <p class="text-lg font-semibold text-gray-800">{{ money(selected.purchaseCost) }}</p>
+              <p class="text-lg font-semibold text-gray-800">{{ detail.purchaseCost }}</p>
             </div>
             <div class="text-right">
               <p class="text-xs text-gray-500">Book value</p>
-              <p class="text-lg font-semibold text-green-600">{{ money(selected.bookValue) }}</p>
+              <p class="text-lg font-semibold text-green-600">{{ detail.bookValue }}</p>
             </div>
           </div>
 
@@ -329,31 +362,31 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown));
           <dl class="divide-y divide-gray-100 text-sm">
             <div class="flex justify-between py-2.5">
               <dt class="text-gray-500">Method</dt>
-              <dd class="text-gray-800">{{ methodLabel(selected.method) }}</dd>
+              <dd class="text-gray-800">{{ detail.method }}</dd>
             </div>
             <div class="flex justify-between py-2.5">
               <dt class="text-gray-500">Useful life</dt>
-              <dd class="text-gray-800">{{ years(selected.usefulLife) }}</dd>
+              <dd class="text-gray-800">{{ detail.usefulLife }}</dd>
             </div>
             <div class="flex justify-between py-2.5">
               <dt class="text-gray-500">Salvage value</dt>
-              <dd class="text-gray-800">{{ money(selected.salvageValue) }}</dd>
+              <dd class="text-gray-800">{{ detail.salvageValue }}</dd>
             </div>
             <div class="flex justify-between py-2.5">
               <dt class="text-gray-500">Annual depreciation</dt>
-              <dd class="text-gray-800">{{ money(selected.annualDepreciation) }}</dd>
+              <dd class="text-gray-800">{{ detail.annualDepreciation }}</dd>
             </div>
             <div class="flex justify-between py-2.5">
               <dt class="text-gray-500">Years elapsed</dt>
-              <dd class="text-gray-800">{{ selected.yearsElapsed }}</dd>
+              <dd class="text-gray-800">{{ detail.yearsElapsed }}</dd>
             </div>
             <div class="flex justify-between py-2.5">
               <dt class="text-gray-500">Accumulated depreciation</dt>
-              <dd class="text-red-600">{{ money(selected.accumulatedDepreciation) }}</dd>
+              <dd class="text-red-600">{{ detail.accumulatedDepreciation }}</dd>
             </div>
             <div class="flex justify-between py-2.5">
               <dt class="text-gray-500">Purchase date</dt>
-              <dd class="text-gray-800">{{ formatDate(selected.purchaseDate) }}</dd>
+              <dd class="text-gray-800">{{ detail.purchaseDate }}</dd>
             </div>
           </dl>
         </div>

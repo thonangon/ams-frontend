@@ -231,7 +231,7 @@ async function confirmDelete() {
               <th class="px-5 py-4 text-center">Actions</th>
             </tr>
           </thead>
-
+          
           <tbody class="divide-y divide-gray-100">
             <tr
               v-for="asset in paginatedAssets"

@@ -15,13 +15,13 @@ const statusFilter = ref("All");
 const statusOptions = [
   { value: "All", label: "All Warranty Status" },
   { value: WARRANTY_STATUS.ACTIVE, label: "Active" },
-  { value: WARRANTY_STATUS.EXPIRING, label: "Expiring Soon" },
+  { value: WARRANTY_STATUS.INACTIVE, label: "Inactive" },
   { value: WARRANTY_STATUS.EXPIRED, label: "Expired" },
 ];
 
 const statusLabel = {
   [WARRANTY_STATUS.ACTIVE]: "Active",
-  [WARRANTY_STATUS.EXPIRING]: "Expiring Soon",
+  [WARRANTY_STATUS.INACTIVE]: "Inactive",
   [WARRANTY_STATUS.EXPIRED]: "Expired",
 };
 
@@ -43,7 +43,7 @@ const visibleWarranties = computed(() => {
   });
 });
 
-// Dates are "YYYY-MM-DD" strings, so parse them as local dates to avoid timezone shifts
+
 const formatDate = (value) => {
   if (!value) return "-";
   const [y, m, d] = value.split("-").map(Number);
@@ -104,8 +104,8 @@ onMounted(load);
           <AlertTriangle class="w-5 h-5" />
         </div>
         <div>
-          <p class="text-2xl font-bold text-gray-800">{{ summary.expiring }}</p>
-          <p class="text-xs text-gray-500">Expiring Soon</p>
+          <p class="text-2xl font-bold text-gray-800">{{ summary.inactive }}</p>
+          <p class="text-xs text-gray-500">Inactive</p>
         </div>
       </div>
 
@@ -196,7 +196,7 @@ onMounted(load);
                 <span
                   :class="{
                     'bg-green-50 text-green-700': w.status === WARRANTY_STATUS.ACTIVE,
-                    'bg-amber-50 text-amber-700': w.status === WARRANTY_STATUS.EXPIRING,
+                    'bg-amber-50 text-amber-700': w.status === WARRANTY_STATUS.INACTIVE,
                     'bg-red-50 text-red-700': w.status === WARRANTY_STATUS.EXPIRED,
                   }"
                   class="px-2 py-0.5 text-xs font-medium rounded-full"

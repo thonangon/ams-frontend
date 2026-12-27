@@ -60,7 +60,9 @@ export const employeeApi = {
 
   create: async (formData) => {
     try {
-      const response = await api.post("/employees", formData);
+      const response = await api.post("/employees", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
       return toItem(response.data);
     } catch (e) {
       throw new Error(serverMessage(e));
@@ -69,9 +71,12 @@ export const employeeApi = {
 
   update: async (id, formData) => {
     try {
-      const response = await api.post(`/employees/update/${id}`, formData);
+      const response = await api.post(`/employees/update/${id}`, formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
       return toItem(response.data);
     } catch (e) {
+      console.error("employeeApi.update error:", e.response?.data || e.message);
       throw new Error(serverMessage(e));
     }
   },
@@ -90,8 +95,19 @@ export const occupationApi = {
   list: async () => {
     try {
       const response = await api.get("/occupations");
+      if (!response.data) {
+        throw new Error("No data received from the server");
+      }
       return toList(response.data).map((o) => ({ id: o.id, name: o.name ?? "" }));
     } catch (e) {
+      let message = "Failed to load occupations. Please try again later.";
+      if (e.response) {
+        const errData = e.response.data;
+        message =
+          errData?.message ||
+          errData?.error ||
+          `Server error (${e.response.status})`;
+      }
       throw new Error(serverMessage(e));
     }
   },

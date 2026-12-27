@@ -8,10 +8,7 @@ import { useAuthStore } from "@/stores/auth";
 const auth = useAuthStore();
 const canManage = computed(() => auth.hasPermission("manage employees"));
 
-// Base URL for uploaded files (matches Laravel's /storage link)
-const STORAGE_BASE = "http://127.0.0.1:8000/storage/";
 
-// Photo limits (must match the backend: max:5120 KB)
 const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
@@ -43,8 +40,8 @@ const employees = ref([]);
 const departments = ref([]);
 const occupations = ref([]);
 const loading = ref(false);
-const pageError = ref("");   // errors from the employee list
-const lookupError = ref(""); // errors from departments and occupations
+const pageError = ref(""); 
+const lookupError = ref("");
 
 // Filters
 const searchQuery = ref("");
@@ -210,7 +207,6 @@ function openCreate() {
   form.value = emptyForm();
   formError.value = "";
   resetPhoto();
-  // Retry lookups if they failed earlier
   if (!occupations.value.length || !departments.value.length) loadLookups();
   showModal.value = true;
 }
@@ -234,7 +230,7 @@ function openEdit(e) {
   };
   formError.value = "";
   resetPhoto();
-  existingPhotoUrl.value = e.photoPath ? STORAGE_BASE + e.photoPath : "";
+  existingPhotoUrl.value = e.photoPath ? e.photoPath : "";
   if (!occupations.value.length || !departments.value.length) loadLookups();
   showModal.value = true;
 }
@@ -278,9 +274,6 @@ async function save() {
     return;
   }
 
-  // Multipart body so the photo file can be sent with the fields.
-  // Empty optional values are sent as "" so clearing a field on edit reaches the server;
-  // Laravel converts empty strings to null.
   const formData = new FormData();
   formData.append("firstname", firstname);
   formData.append("lastname", lastname);
@@ -295,7 +288,6 @@ async function save() {
   formData.append("birthdate", form.value.birthdate);
   formData.append("username", form.value.username.trim());
 
-  // Password is only sent when creating a user
   if (!editingId.value) {
     formData.append("password", form.value.password);
   }
@@ -455,13 +447,13 @@ async function confirmDelete() {
                 <div class="flex items-center gap-3">
                   <img
                     v-if="e.photoPath"
-                    :src="STORAGE_BASE + e.photoPath"
+                    :src="e.photoPath"
                     :alt="e.name"
-                    class="w-9 h-9 rounded-full object-cover"
+                    class="w-10 h-10 rounded-full object-cover"
                   />
                   <div
                     v-else
-                    class="w-9 h-9 rounded-full bg-blue-50 text-blue-600 text-xs font-semibold flex items-center justify-center"
+                    class="w-10 h-10 rounded-full bg-blue-50 text-blue-600 text-xs font-semibold flex items-center justify-center"
                   >
                     {{ initials(e.name) }}
                   </div>

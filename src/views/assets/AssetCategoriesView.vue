@@ -52,7 +52,7 @@ async function loadCategories() {
   }
 }
 
-// Modal state
+// Add / Edit modal state
 const showModal = ref(false);
 const editingId = ref(null);
 const form = ref({ name: "", code: "" });
@@ -69,7 +69,7 @@ function openCreate() {
 
 function openEdit(category) {
   editingId.value = category.id;
-  form.value = { name: category.name, code: category.code };
+  form.value = { name: category.name, code: category.code ?? "" };
   formError.value = "";
   showModal.value = true;
 }
@@ -78,8 +78,43 @@ function closeModal() {
   showModal.value = false;
 }
 
+// Delete popup state
+const deleteTarget = ref(null);
+const deleting = ref(false);
+const deleteError = ref("");
+
+function deleteCategory(category) {
+  deleteError.value = "";
+  deleteTarget.value = category;
+}
+
+function closeDeleteModal() {
+  if (deleting.value) return;
+  deleteTarget.value = null;
+}
+
+async function confirmDelete() {
+  const category = deleteTarget.value;
+  if (!category || category.count > 0) return;
+
+  deleting.value = true;
+  deleteError.value = "";
+  try {
+    await assetCategoryApi.remove(category.id);
+    deleteTarget.value = null;
+    await loadCategories();
+  } catch (e) {
+    deleteError.value = e.message;
+  } finally {
+    deleting.value = false;
+  }
+}
+
+// Escape closes whichever popup is open
 function onKeydown(event) {
-  if (event.key === "Escape" && showModal.value) closeModal();
+  if (event.key !== "Escape") return;
+  if (showModal.value) closeModal();
+  if (deleteTarget.value) closeDeleteModal();
 }
 
 onMounted(() => {
@@ -97,15 +132,11 @@ async function saveCategory() {
     formError.value = "Category name is required.";
     return;
   }
-  if (!/^[A-Z]{2,4}$/.test(code)) {
-    formError.value = "Code must be 2 to 4 letters.";
-    return;
-  }
 
   saving.value = true;
   formError.value = "";
   try {
-    const payload = { name, code };
+    const payload = { name, code: code || null };
     if (isEditing.value) {
       await assetCategoryApi.update(editingId.value, payload);
     } else {
@@ -114,27 +145,10 @@ async function saveCategory() {
     closeModal();
     await loadCategories();
   } catch (e) {
-    // Laravel validation errors (such as a duplicate code) show here
+    // Server validation errors (such as a duplicate code) show here
     formError.value = e.message;
   } finally {
     saving.value = false;
-  }
-}
-
-async function deleteCategory(category) {
-  if (category.count > 0) {
-    alert(
-      `"${category.name}" has ${category.count} assets. Reassign or remove them before deleting.`
-    );
-    return;
-  }
-  if (!confirm(`Delete the "${category.name}" category?`)) return;
-
-  try {
-    await assetCategoryApi.remove(category.id);
-    await loadCategories();
-  } catch (e) {
-    alert(e.message);
   }
 }
 </script>
@@ -197,7 +211,7 @@ async function deleteCategory(category) {
         </div>
 
         <h2 class="mt-4 text-sm font-semibold text-gray-800">{{ category.name }}</h2>
-        <p class="text-xs font-mono text-gray-400">Code: {{ category.code }}</p>
+        <p class="text-xs font-mono text-gray-400">Code: {{ category.code ?? "-" }}</p>
 
         <div class="mt-4">
           <p :class="colorOf(category).value" class="text-2xl font-bold">
@@ -259,7 +273,7 @@ async function deleteCategory(category) {
               placeholder="e.g. IT"
               class="w-full px-3 py-2.5 text-sm uppercase border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
             />
-            <p class="mt-1 text-xs text-gray-400">2 to 4 letters, unique.</p>
+            <p class="mt-1 text-xs text-gray-400">Optional</p>
           </div>
 
           <p v-if="formError" class="text-sm text-red-600">{{ formError }}</p>
@@ -281,6 +295,67 @@ async function deleteCategory(category) {
             </button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <!-- Delete confirmation popup -->
+    <div
+      v-if="deleteTarget"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      @click.self="closeDeleteModal"
+    >
+      <div class="w-full max-w-sm bg-white rounded-xl shadow-lg p-6">
+        <div class="flex items-start gap-4">
+          <span
+            :class="deleteTarget.count > 0 ? 'bg-amber-50 text-amber-600' : 'bg-red-50 text-red-600'"
+            class="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+          >
+            <Trash2 class="w-5 h-5" />
+          </span>
+
+          <div>
+            <h3 class="text-lg font-semibold text-gray-800">
+              {{ deleteTarget.count > 0 ? "Cannot delete category" : "Delete category" }}
+            </h3>
+            <p v-if="deleteTarget.count > 0" class="mt-1 text-sm text-gray-600">
+              "{{ deleteTarget.name }}" has {{ deleteTarget.count }} assets. Reassign or remove them before deleting.
+            </p>
+            <p v-else class="mt-1 text-sm text-gray-600">
+              Delete the "{{ deleteTarget.name }}" category? This cannot be undone.
+            </p>
+            <p v-if="deleteError" class="mt-2 text-sm text-red-600">{{ deleteError }}</p>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 mt-6">
+          <button
+            v-if="deleteTarget.count > 0"
+            type="button"
+            @click="closeDeleteModal"
+            class="px-4 py-2 bg-gray-800 hover:bg-gray-900 text-white rounded-lg text-sm font-medium"
+          >
+            OK
+          </button>
+
+          <template v-else>
+            <button
+              type="button"
+              @click="closeDeleteModal"
+              :disabled="deleting"
+              class="px-4 py-2 border border-gray-200 rounded-lg text-sm hover:bg-gray-50 disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              @click="confirmDelete"
+              :disabled="deleting"
+              class="px-4 py-2 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white rounded-lg text-sm font-medium"
+            >
+              {{ deleting ? "Deleting..." : "Delete" }}
+            </button>
+          </template>
+        </div>
       </div>
     </div>
 

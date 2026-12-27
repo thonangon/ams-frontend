@@ -35,6 +35,7 @@ const routes = [
     },
   },
 
+
   {
     path: "/assets",
     name: "AssetCategories",
@@ -54,8 +55,73 @@ const routes = [
           titleKey: "Add Asset",
         },
       },
+
+      {
+  path: ":id",
+  name: "asset-detail",
+  component: () => import("../views/Assets/AssetDetail.vue"),
+  meta: {
+    requiresAuth: true,
+    requiresPermission: "view assets",
+    titleKey: "Asset Detail",
+  },
+},
+{
+  path: ":id/edit",
+  name: "asset-edit",
+  component: () => import("../views/Assets/AssetEdit.vue"),
+  meta: {
+    requiresAuth: true,
+    requiresPermission: "view assets",
+    titleKey: "Edit Asset",
+  },
+},
     ],
   },
+
+  {
+    path: '/depreciation',
+    name: 'depreciation',
+    component: () => import('@/views/depreciation/DepreciationListView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresPermission: 'view asset history',
+      titleKey: 'depreciation',
+    },
+  },
+  {
+    path: '/warranty',
+    name: 'warranty',
+    component: () => import('@/views/warranty/WarrantyListView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresPermission: 'view asset history',
+      titleKey: 'warranty',
+    },
+  },
+
+{
+  path: "/usermanagement",
+  name: "DepartmentList",
+  component: () => import("@/views/user-management/DepartmentListView.vue"),
+  meta: {
+    requiresAuth: true,
+    requiresPermission: "view departments",
+    titleKey: "departments",
+  },
+},
+
+{
+  path: "/usermanagement",
+  name: "EmployeeList",
+  component: () => import("@/views/user-management/EmployeeListView.vue"),
+  meta: {
+    requiresAuth: true,
+    requiresPermission: "view employees",
+    titleKey: "employees",
+  },
+},
+
   {
     path:"/report-assets",
     name: "report-assets",

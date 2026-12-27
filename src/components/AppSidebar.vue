@@ -83,15 +83,19 @@ const menuItems = [
     icon: Wrench,
     to: "#",
   },
+  
   {
     name: "Warranty",
     icon: ShieldCheck,
-    to: "#",
+    to: "/warranty",
+    permission: "view asset history",
   },
+
   {
     name: "Depreciation",
     icon: TrendingDown,
-    to: "#",
+    to: "/depreciation",
+    permission: "view asset history",
   },
   {
     name: "Reports",
@@ -108,8 +112,17 @@ const menuItems = [
     icon: Users,
     // to: "#",
     children: [
-      { name: "Employee", to: "#" },
-      { name: "Department", to: "#" },
+      {
+        name: "Employee",
+        to: { name: "EmployeeList" },
+        permission: "view employees"
+      },
+      { 
+        name: "Department", 
+        to: { name: "DepartmentList" }, 
+        permission: "view departments"
+      },
+      
     ],
   },
   {

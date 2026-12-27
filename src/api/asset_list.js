@@ -1,88 +1,129 @@
 import { api } from "./http";
 
-function readError(e) {
-  const status =
-    e.response?.status ??
-    e.status ??
-    (typeof e.code === "string" && e.code.startsWith("HTTP_")
-      ? Number(e.code.slice(5))
-      : undefined);
-  const body = e.response?.data ?? e.data;
-  return { status, body };
-}
-
-function readableError(e) {
-  const { status, body } = readError(e);
-
-  console.error("API error:", {
-    method: e.config?.method?.toUpperCase(),
-    url: e.config?.url,
-    status,
-    body,
-  });
-
-  if (status === undefined) {
-    return "Cannot reach the server. Check that Laravel is running and CORS allows this origin.";
+const label = (value) => {
+  if (value == null) return "";
+  if (typeof value === "object") {
+    return String(value.label ?? value.name ?? value.value ?? "");
   }
-
-  const fieldErrors = body?.errors ?? body?.data;
-  if (fieldErrors && typeof fieldErrors === "object" && !Array.isArray(fieldErrors)) {
-    const first = Object.values(fieldErrors).flat()[0];
-    if (first) return first;
-  }
-
-  if (body?.message) return body.message;
-  if (status === 401) return "Your session has expired. Please log in again.";
-  if (status === 403) return "You don't have permission to do that.";
-  if (status === 404) return "Asset not found.";
-  if (status === 405) return "This request method is not enabled on the server. Check the API routes.";
-  return `Server error (${status}). Check the Laravel log.`;
-}
-
-async function send(promise) {
-  try {
-    const response = await promise;
-    return response.data;
-  } catch (e) {
-    throw new Error(readableError(e));
-  }
-}
-
-// Finds the array of assets whatever wrapper the backend uses
-function toList(body) {
-  if (Array.isArray(body)) return body;
-  if (Array.isArray(body?.data)) return body.data;
-  if (Array.isArray(body?.data?.items)) return body.data.items;
-  if (Array.isArray(body?.items)) return body.items;
-  return [];
-}
-
-// Turns a relation or a plain value into display text
-const label = (value, key = "name") => {
-  if (value == null || value === "") return "-";
-  if (typeof value === "object") return value[key] ?? "-";
   return String(value);
 };
 
-// Maps the backend asset into the shape the table uses
-export function normalizeAsset(a) {
+export function toRow(a) {
+  const warranty = a?.warranty ?? {};
   return {
     id: a.id,
-    code: a.code ?? a.asset_code ?? `AST-${String(a.id).padStart(4, "0")}`,
-    name: a.name ?? "-",
-    category: label(a.category ?? a.asset_category),
-    brand: label(a.brand),
-    assignedTo: label(a.assigned_to ?? a.assignedTo ?? a.assigned_user ?? a.assignedUser),
-    purchaseDate: a.purchase_date ?? a.purchaseDate ?? "-",
-    status: label(a.status, "label"),
+    code: a.asset_tag ?? a.code ?? "",
+    name: a.name ?? "",
+    description: a.description ?? "",
+    category: label(a.asset_category ?? a.category),
+    location: label(a.current_location ?? a.location),
+    assignedTo: label(a.assigned_to ?? a.assignedTo ?? a.assigned_user),
+    status: label(a.status),
+    serialNumber: a.serial_number ?? "",
+    purchaseDate: a.purchase_date ?? "",
+    purchaseCost: a.purchase_cost ?? "",
+    currentValue: a.current_value ?? "",
+    usefulLife: a.useful_life_years ?? a.useful_life ?? "",
+    salvageValue: a.salvage_value ?? "",
+    depreciationMethod: a.depreciation_method ?? "",
+    accumulatedDepreciation: a.accumulated_depreciation,
+    bookValue: a.book_value,
+    supplier: label(a.supplier),
+    warrantyProvider: warranty.provider ?? "",
+    warrantyExpiry: warranty.end_date ?? "",
+    notes: a.notes ?? "",
+    raw: a,
   };
+}
+
+function toList(body) {
+  const candidates = [
+    body?.data?.items,
+    body?.data?.data,
+    body?.data?.assets,
+    body?.data,
+    body?.items,
+    body?.assets,
+    body,
+  ];
+  return candidates.find(Array.isArray) ?? [];
+}
+
+function unwrapAsset(body) {
+  const looksLikeAsset = (o) =>
+    o && typeof o === "object" && !Array.isArray(o) &&
+    ("id" in o || "asset_tag" in o || "name" in o);
+
+  const queue = [body];
+  const seen = new Set();
+  while (queue.length) {
+    const cur = queue.shift();
+    if (!cur || typeof cur !== "object" || seen.has(cur)) continue;
+    seen.add(cur);
+    if (looksLikeAsset(cur)) return cur;
+    for (const key of ["data", "asset", "item", "result", "record"]) {
+      if (cur[key]) queue.push(cur[key]);
+    }
+  }
+  return body?.data ?? body ?? {};
+}
+
+// Builds a readable Error from a failed request (e.g. Laravel 422 field errors)
+function toApiError(e) {
+  const body = e?.response?.data ?? null;
+  const fields = body?.errors && typeof body.errors === "object" ? body.errors : {};
+  const lines = Object.entries(fields).flatMap(([field, value]) =>
+    (Array.isArray(value) ? value : [value]).map((m) => `${field}: ${m}`)
+  );
+  const err = new Error(lines.join("\n") || body?.message || e?.message || "Request failed.");
+  err.status = e?.response?.status;
+  err.fields = fields;
+  return err;
 }
 
 export const assetsApi = {
   list: async () => {
-    const body = await send(api.get("/assets/list"));
-    return toList(body).map(normalizeAsset);
+    try {
+      const response = await api.get("/assets/list");
+      return toList(response.data).map(toRow);
+    } catch (e) {
+      throw toApiError(e);
+    }
   },
 
-  remove: (id) => send(api.delete(`/assets/${id}`)),
+  get: async (id) => {
+    try {
+      const response = await api.get(`/assets/${id}`);
+      return toRow(unwrapAsset(response.data));
+    } catch (e) {
+      throw toApiError(e);
+    }
+  },
+
+  update: async (id, payload) => {
+    try {
+      const response = await api.put(`/assets/${id}`, payload);
+      return toRow(unwrapAsset(response.data));
+    } catch (e) {
+      throw toApiError(e);
+    }
+  },
+
+  listLocations: async () => {
+    try {
+      const response = await api.get("/locations/list");
+      return toList(response.data);
+    } catch (e) {
+      throw toApiError(e);
+    }
+  },
+
+  remove: async (id) => {
+    try {
+      const response = await api.delete(`/assets/${id}`);
+      return response.data;
+    } catch (e) {
+      throw toApiError(e);
+    }
+  },
 };

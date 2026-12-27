@@ -121,7 +121,7 @@ function editAsset(id) {
 }
 
 function addAsset() {
-  router.push({ name: "AssetCreate" });
+  router.push({ name: "add-assets" });
 }
 
 // Delete

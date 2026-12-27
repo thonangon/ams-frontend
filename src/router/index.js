@@ -57,6 +57,16 @@ const routes = [
     ],
   },
   {
+    path:"/report-assets",
+    name: "report-assets",
+    component: () => import("../views/Reports/ReportAssestView.vue"),
+    meta: {
+      requiresAuth: true,
+      requiresPermission: "view reports",
+      titleKey: "report-assets",
+    },
+  },
+  {
     path: '/user-permissions',
     name: 'user-permissions',
     component: () => import('@/views/UserPermissionsView.vue'),

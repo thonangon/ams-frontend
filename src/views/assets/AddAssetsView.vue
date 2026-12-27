@@ -17,7 +17,7 @@
       </div>
 
       <!-- Main Grid Layout -->
-      <form @submit.prevent="handleSave" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start text-[14px]">
+      <form @submit.prevent="handleSave" novalidate class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start text-[14px]">
 
         <div class="lg:col-span-9 space-y-5">
           <section class="bg-white rounded-lg border border-slate-200/80 shadow-xs p-5">
@@ -27,17 +27,24 @@
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label class="block  text-slate-700 mb-1.5">
-                  Asset Name
+                <label for="asset-name" class="block  text-slate-700 mb-1.5">
+                  Asset Name <span class="text-red-600" aria-hidden="true">*</span>
                 </label>
                 <input
                   v-model="form.name"
+                  id="asset-name"
                   type="text"
                   placeholder="e.g. Dell Laptop XPS 15"
                   maxlength="255"
                   required
+                  :aria-invalid="Boolean(fieldErrors.name)"
+                  :aria-describedby="fieldErrors.name ? 'asset-name-error' : undefined"
+                  @input="clearFieldError('name')"
                   class="w-full h-9 px-3 bg-white border border-slate-200 rounded-md placeholder:text-slate-400 text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
                 />
+                <p v-if="fieldErrors.name" id="asset-name-error" role="alert" class="mt-1 text-xs text-red-600">
+                  {{ fieldErrors.name }}
+                </p>
               </div>
 
               <div>
@@ -54,13 +61,17 @@
               </div>
 
               <div>
-                <label class="block  text-slate-700 mb-1.5">
-                  Category
+                <label for="asset-category" class="block  text-slate-700 mb-1.5">
+                  Category <span class="text-red-600" aria-hidden="true">*</span>
                 </label>
                 <div class="relative">
                   <select
                     v-model="form.assetCategoryId"
+                    id="asset-category"
                     required
+                    :aria-invalid="Boolean(fieldErrors.assetCategoryId)"
+                    :aria-describedby="fieldErrors.assetCategoryId ? 'asset-category-error' : undefined"
+                    @change="clearFieldError('assetCategoryId')"
                     :disabled="catalogsLoading"
                     class="w-full h-9 pl-3 pr-8 bg-white border border-slate-200 rounded-md text-slate-700 appearance-none focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
                   >
@@ -79,14 +90,18 @@
                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                   </svg>
                 </div>
+                <p v-if="fieldErrors.assetCategoryId" id="asset-category-error" role="alert" class="mt-1 text-xs text-red-600">
+                  {{ fieldErrors.assetCategoryId }}
+                </p>
               </div>
 
               <div>
-                <label class="block  text-slate-700 mb-1.5">
+                <label for="serial-number" class="block  text-slate-700 mb-1.5">
                   Serial Number
                 </label>
                 <input
                   v-model="form.serialNumber"
+                  id="serial-number"
                   type="text"
                   placeholder="e.g. SN-2024-001"
                   maxlength="100"
@@ -116,30 +131,44 @@
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label class="block  text-slate-700 mb-1.5">
-                  Purchase Date
+                <label for="purchase-date" class="block  text-slate-700 mb-1.5">
+                  Purchase Date <span class="text-red-600" aria-hidden="true">*</span>
                 </label>
                 <input
                   v-model="form.purchaseDate"
+                  id="purchase-date"
                   type="date"
                   required
+                  :aria-invalid="Boolean(fieldErrors.purchaseDate)"
+                  :aria-describedby="fieldErrors.purchaseDate ? 'purchase-date-error' : undefined"
+                  @input="clearFieldError('purchaseDate')"
                   class="w-full h-9 px-3 bg-white border border-slate-200 rounded-md text-slate-700 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
                 />
+                <p v-if="fieldErrors.purchaseDate" id="purchase-date-error" role="alert" class="mt-1 text-xs text-red-600">
+                  {{ fieldErrors.purchaseDate }}
+                </p>
               </div>
 
               <div>
-                <label class="block  text-slate-700 mb-1.5">
-                  Purchase Cost (USD)
+                <label for="purchase-cost" class="block  text-slate-700 mb-1.5">
+                  Purchase Cost (USD) <span class="text-red-600" aria-hidden="true">*</span>
                 </label>
                 <input
                   v-model="form.purchaseCost"
+                  id="purchase-cost"
                   type="number"
                   step="0.01"
                   min="0"
                   required
                   placeholder="0.00"
+                  :aria-invalid="Boolean(fieldErrors.purchaseCost)"
+                  :aria-describedby="fieldErrors.purchaseCost ? 'purchase-cost-error' : undefined"
+                  @input="clearFieldError('purchaseCost')"
                   class="w-full h-9 px-3 bg-white border border-slate-200 rounded-md placeholder:text-slate-400 text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
                 />
+                <p v-if="fieldErrors.purchaseCost" id="purchase-cost-error" role="alert" class="mt-1 text-xs text-red-600">
+                  {{ fieldErrors.purchaseCost }}
+                </p>
               </div>
 
               <div>
@@ -178,13 +207,17 @@
             </h2>
 
             <div>
-              <label class="block  text-slate-700 mb-1.5">
-                Current Location
+              <label for="current-location" class="block  text-slate-700 mb-1.5">
+                Current Location <span class="text-red-600" aria-hidden="true">*</span>
               </label>
               <div class="relative">
                 <select
                   v-model="form.currentLocation"
+                  id="current-location"
                   required
+                  :aria-invalid="Boolean(fieldErrors.currentLocation)"
+                  :aria-describedby="fieldErrors.currentLocation ? 'current-location-error' : undefined"
+                  @change="clearFieldError('currentLocation')"
                   :disabled="catalogsLoading"
                   class="w-full h-9 pl-3 pr-8 bg-white border border-slate-200 rounded-md text-slate-700 appearance-none focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
                 >
@@ -203,6 +236,9 @@
                   <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                 </svg>
               </div>
+              <p v-if="fieldErrors.currentLocation" id="current-location-error" role="alert" class="mt-1 text-xs text-red-600">
+                {{ fieldErrors.currentLocation }}
+              </p>
             </div>
           </section>
 
@@ -233,8 +269,14 @@
                 <input
                   v-model="form.warrantyStart"
                   type="date"
+                  :aria-invalid="Boolean(fieldErrors.warrantyStart)"
+                  :aria-describedby="fieldErrors.warrantyStart ? 'warranty-start-error' : undefined"
+                  @input="clearFieldError('warrantyStart')"
                   class="w-full h-9 px-3 bg-white border border-slate-200 rounded-md text-slate-700 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
                 />
+                <p v-if="fieldErrors.warrantyStart" id="warranty-start-error" role="alert" class="mt-1 text-xs text-red-600">
+                  {{ fieldErrors.warrantyStart }}
+                </p>
               </div>
 
               <div>
@@ -245,8 +287,14 @@
                   v-model="form.warrantyEnd"
                   type="date"
                   :min="form.warrantyStart || undefined"
+                  :aria-invalid="Boolean(fieldErrors.warrantyEnd)"
+                  :aria-describedby="fieldErrors.warrantyEnd ? 'warranty-end-error' : undefined"
+                  @input="clearFieldError('warrantyEnd')"
                   class="w-full h-9 px-3 bg-white border border-slate-200 rounded-md text-slate-700 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
                 />
+                <p v-if="fieldErrors.warrantyEnd" id="warranty-end-error" role="alert" class="mt-1 text-xs text-red-600">
+                  {{ fieldErrors.warrantyEnd }}
+                </p>
               </div>
               <div>
                 <label class="block  text-slate-700 mb-1.5">
@@ -290,8 +338,14 @@
                   min="0"
                   step="0.01"
                   placeholder="e.g. 200.00"
+                  :aria-invalid="Boolean(fieldErrors.salvageValue)"
+                  :aria-describedby="fieldErrors.salvageValue ? 'salvage-value-error' : undefined"
+                  @input="clearFieldError('salvageValue')"
                   class="w-full h-9 px-3 bg-white border border-slate-200 rounded-md placeholder:text-slate-400 text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
                 />
+                <p v-if="fieldErrors.salvageValue" id="salvage-value-error" role="alert" class="mt-1 text-xs text-red-600">
+                  {{ fieldErrors.salvageValue }}
+                </p>
               </div>
               <div>
                 <label class="block  text-slate-700 mb-1.5">
@@ -414,8 +468,50 @@ const categories = ref([])
 const locations = ref([])
 const catalogsLoading = ref(true)
 const saving = ref(false)
+const fieldErrors = reactive({})
 
 const optionalValue = (value) => value || null
+
+const clearFieldError = (field) => {
+  delete fieldErrors[field]
+}
+
+const validateMoney = (value) => {
+  const amount = Number(value)
+  return Number.isFinite(amount) &&
+    amount >= 0 &&
+    Math.abs(amount * 100 - Math.round(amount * 100)) < 1e-8
+}
+
+const validateForm = () => {
+  Object.keys(fieldErrors).forEach((field) => delete fieldErrors[field])
+
+  if (!form.name.trim()) {
+    fieldErrors.name = 'Asset name is required.'
+  }
+  if (!form.assetCategoryId) {
+    fieldErrors.assetCategoryId = 'Select an asset category.'
+  }
+  if (!form.purchaseDate) {
+    fieldErrors.purchaseDate = 'Purchase date is required.'
+  }
+  if (form.purchaseCost === '') {
+    fieldErrors.purchaseCost = 'Purchase cost is required.'
+  } else if (!validateMoney(form.purchaseCost)) {
+    fieldErrors.purchaseCost = 'Enter a valid amount of 0 or more with up to two decimal places.'
+  }
+  if (!form.currentLocation) {
+    fieldErrors.currentLocation = 'Select a current location.'
+  }
+  if (form.salvageValue !== '' && !validateMoney(form.salvageValue)) {
+    fieldErrors.salvageValue = 'Enter a valid amount of 0 or more with up to two decimal places.'
+  }
+  if (form.warrantyStart && form.warrantyEnd && form.warrantyEnd < form.warrantyStart) {
+    fieldErrors.warrantyEnd = 'Warranty end must be on or after the start date.'
+  }
+
+  return Object.keys(fieldErrors).length === 0
+}
 
 const getErrorMessage = (error) => {
   const validationErrors = error.data?.errors
@@ -424,6 +520,34 @@ const getErrorMessage = (error) => {
     if (typeof firstError === 'string') return firstError
   }
   return error.message || 'The asset could not be saved.'
+}
+
+const showApiFieldErrors = (error) => {
+  const validationErrors = error.data?.errors
+  if (!validationErrors || typeof validationErrors !== 'object') return false
+
+  const fieldNames = {
+    name: 'name',
+    asset_category_id: 'assetCategoryId',
+    purchase_date: 'purchaseDate',
+    purchase_cost: 'purchaseCost',
+    current_location_id: 'currentLocation',
+    salvage_value: 'salvageValue',
+    'warranty.start_date': 'warrantyStart',
+    'warranty.end_date': 'warrantyEnd',
+  }
+  let hasFieldErrors = false
+
+  Object.entries(validationErrors).forEach(([apiField, messages]) => {
+    const field = fieldNames[apiField]
+    const message = Array.isArray(messages) ? messages[0] : messages
+    if (field && typeof message === 'string') {
+      fieldErrors[field] = message
+      hasFieldErrors = true
+    }
+  })
+
+  return hasFieldErrors
 }
 
 onMounted(async () => {
@@ -444,7 +568,7 @@ onMounted(async () => {
 const checklist = computed(() => [
   {
     label: 'Basic Info',
-    completed: Boolean(form.name && form.assetCategoryId),
+    completed: Boolean(form.name.trim() && form.assetCategoryId),
   },
   {
     label: 'Purchase Info',
@@ -472,6 +596,7 @@ const checklist = computed(() => [
 
 const handleSave = async () => {
   if (saving.value) return
+  if (!validateForm()) return
 
   saving.value = true
   const warranty = {
@@ -500,8 +625,9 @@ const handleSave = async () => {
     })
     ui.success('Asset added successfully.')
     Object.assign(form, initialFormState())
+    Object.keys(fieldErrors).forEach((field) => delete fieldErrors[field])
   } catch (error) {
-    ui.error(getErrorMessage(error))
+    if (!showApiFieldErrors(error)) ui.error(getErrorMessage(error))
   } finally {
     saving.value = false
   }
@@ -509,5 +635,6 @@ const handleSave = async () => {
 
 const handleCancel = () => {
   Object.assign(form, initialFormState())
+  Object.keys(fieldErrors).forEach((field) => delete fieldErrors[field])
 }
 </script>

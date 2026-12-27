@@ -59,28 +59,7 @@ export const assetsApi = {
   },
 
   create: async (asset) => {
-    try {
-      const response = await api.post('/assets', asset)
-      console.log('Asset created successfully:', response.data)
-      return response.data
-    } catch (error) {
-      let message = "Failed to create asset. Please try again later.";
-
-      if (error.response) {
-        const errData = error.response.data;
-        message =
-          errData?.message ||
-          errData?.error ||
-          `Server error (${error.response.status})`;
-      } else if (error.request) {
-        message = "Cannot reach the server. Check your connection.";
-      } else {
-        message = error.message || "Unexpected error";
-      }
-
-      console.error("asset creation failed:", message, error);
-
-      throw new Error(message);
-    }
+    const response = await api.post('/assets', asset)
+    return response.data
   },
 }

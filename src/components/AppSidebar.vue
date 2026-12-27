@@ -96,7 +96,7 @@ const menuItems = [
   {
     name: "Reports",
     icon: FileText,
-    to: "#",
+    to: { name: 'report-assets' },
   },
   {
     name: "Audit Trail",
